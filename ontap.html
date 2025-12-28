@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ôn Tập Địa Lý 12 - Học Kỳ 1</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; line-height: 1.6; padding: 20px; color: #333; }
+        .container { max-width: 800px; margin: auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h1 { text-align: center; color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 10px; }
+        .question-container { margin-bottom: 25px; padding: 15px; border: 1px solid #eee; border-radius: 8px; transition: 0.3s; }
+        .question-title { font-weight: bold; margin-bottom: 12px; color: #2980b9; }
+        .options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .option { padding: 10px; border: 1px solid #ddd; border-radius: 5px; cursor: pointer; transition: all 0.2s; background: #fff; }
+        .option:hover { background-color: #e1f5fe; border-color: #3498db; }
+        .option.selected { background-color: #3498db; color: white; border-color: #2980b9; }
+        .controls { text-align: center; margin-top: 30px; }
+        button { padding: 12px 25px; font-size: 16px; cursor: pointer; border: none; border-radius: 5px; background: #27ae60; color: white; transition: 0.3s; margin: 5px; }
+        button:hover { background: #219150; }
+        #result { margin-top: 20px; font-weight: bold; text-align: center; font-size: 20px; color: #e67e22; }
+        .correct { background-color: #d4edda !important; color: #155724 !important; border-color: #c3e6cb !important; }
+        .incorrect { background-color: #f8d7da !important; color: #721c24 !important; border-color: #f5c6cb !important; }
+        @media (max-width: 600px) { .options { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>ÔN TẬP ĐỊA LÝ 12</h1>
+    <div id="quiz-body"></div>
+    
+    <div class="controls">
+        <button onclick="checkAnswers()">Nộp bài</button>
+        <button onclick="restartQuiz()" style="background: #34495e;">Làm lại & Đảo câu hỏi</button>
+    </div>
+    <div id="result"></div>
+</div>
+
+<script>
+    // Dữ liệu câu hỏi trích xuất từ hình ảnh bạn cung cấp
+    const originalQuestions = [
+        { q: "Gió mùa đông hoạt động vào thời gian nào?", a: ["Từ tháng 11 đến tháng 4 năm sau.", "Từ tháng 12 đến tháng 5 năm sau.", "Từ tháng 5 đến tháng 10.", "Từ tháng 6 đến tháng 11."], correct: 0 },
+        { q: "Khu vực nào ở nước ta hằng năm có nhiều cơn bão đổ bộ vào nhất?", a: ["Bắc Trung Bộ", "Đồng bằng sông Cửu Long", "Đông Bắc", "Đông Nam Bộ"], correct: 0 },
+        { q: "Miền Tây Bắc và Bắc Trung Bộ có mùa đông:", a: ["Ngắn, ở vùng núi cao Tây Bắc có nhiệt độ trung bình năm dưới 15°C.", "Lạnh nhất nước ta, nhiệt độ trung bình năm dưới 15°C.", "Lạnh, kéo dài, nhiệt độ xuống rất thấp.", "Đến sớm, nhiệt độ trung bình năm trên 20°C."], correct: 0 },
+        { q: "Sản phẩm nào sau đây thuộc công nghiệp chế biến thủy, hải sản?", a: ["Nước mắm.", "Gạo, ngô.", "Cà phê nhân.", "Đường mía."], correct: 0 },
+        { q: "Nguyên nhân nào sau đây KHÔNG gây suy giảm tài nguyên đất?", a: ["Do gia tăng diện tích rừng trồng.", "Canh tác trên đất dốc không hợp lý.", "Thiên tai và biến đổi khí hậu.", "Chất thải, nước thải từ sản xuất."], correct: 0 },
+        { q: "Việc phát triển các nhà máy điện sử dụng than làm nhiên liệu chủ yếu gây ra:", a: ["Ô nhiễm không khí.", "Ô nhiễm nước ngầm.", "Ô nhiễm đất đai.", "Ô nhiễm nước mặt."], correct: 0 },
+        { q: "Công nghiệp chế biến chè phân bố chủ yếu ở vùng nào?", a: ["Trung du và miền núi phía Bắc.", "Đồng bằng sông Hồng.", "Bắc Trung Bộ.", "Duyên hải Nam Trung Bộ."], correct: 0 }
+    ];
+
+    let currentQuestions = [];
+
+    // Hàm trộn mảng (Fisher-Yates Shuffle)
+    function shuffle(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
+    }
+
+    function initQuiz() {
+        // Sao chép và đảo câu hỏi
+        currentQuestions = shuffle([...originalQuestions]).map(item => {
+            const correctAnswerText = item.a[item.correct];
+            const shuffledOptions = shuffle([...item.a]);
+            return {
+                q: item.q,
+                a: shuffledOptions,
+                correctIndex: shuffledOptions.indexOf(correctAnswerText)
+            };
+        });
+
+        renderQuiz();
+        document.getElementById('result').innerText = "";
+    }
+
+    function renderQuiz() {
+        const quizBody = document.getElementById('quiz-body');
+        quizBody.innerHTML = currentQuestions.map((item, qIdx) => `
+            <div class="question-container" id="q-container-${qIdx}">
+                <div class="question-title">Câu ${qIdx + 1}: ${item.q}</div>
+                <div class="options">
+                    ${item.a.map((opt, oIdx) => `
+                        <div class="option" onclick="selectOption(${qIdx}, ${oIdx})" id="opt-${qIdx}-${oIdx}">
+                            ${String.fromCharCode(65 + oIdx)}. ${opt}
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function selectOption(qIdx, oIdx) {
+        const parent = document.getElementById(`q-container-${qIdx}`);
+        parent.querySelectorAll('.option').forEach(el => el.classList.remove('selected'));
+        document.getElementById(`opt-${qIdx}-${oIdx}`).classList.add('selected');
+    }
+
+    function checkAnswers() {
+        let score = 0;
+        currentQuestions.forEach((item, qIdx) => {
+            const selected = document.querySelector(`#q-container-${qIdx} .option.selected`);
+            const options = document.querySelectorAll(`#q-container-${qIdx} .option`);
+            
+            // Hiện đáp án đúng
+            options[item.correctIndex].classList.add('correct');
+
+            if (selected) {
+                const selectedIdx = Array.from(options).indexOf(selected);
+                if (selectedIdx === item.correctIndex) {
+                    score++;
+                } else {
+                    selected.classList.add('incorrect');
+                }
+            }
+        });
+        document.getElementById('result').innerText = `Kết quả: ${score}/${currentQuestions.length} câu đúng`;
+    }
+
+    function restartQuiz() {
+        initQuiz();
+    }
+
+    // Khởi tạo lần đầu
+    initQuiz();
+</script>
+
+</body>
+</html>
